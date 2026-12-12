@@ -37,9 +37,11 @@ jobs:
         shell: pwsh
         run: |
           $app = "portable/RMS-Humanoid-Transfer"
-          javac -encoding UTF-8 -cp "$app/app/RMS.jar" -d checks verification/TransferChecks.java
+          javac -encoding UTF-8 -cp "$app/app/RMS.jar" -d checks verification/TransferChecks.java verification/Playback.java
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           & "$app/runtime/bin/java.exe" "-Djava.awt.headless=true" -cp "checks;$app/app/RMS.jar" com.hiveworkshop.wc3.animation.TransferChecks
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & "$app/runtime/bin/java.exe" "-Djava.awt.headless=true" -cp "checks;$app/app/RMS.jar" com.hiveworkshop.wc3.animation.Playback
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           if (!(Test-Path "$app/RMS-Humanoid-Transfer.exe")) { throw "Missing executable" }
       - uses: actions/upload-artifact@v4

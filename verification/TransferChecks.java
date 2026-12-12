@@ -212,6 +212,20 @@ public final class TransferChecks {
         check(corpse.getGeosetAnim()==null && f.target.getGeosetAnims().size()==1, "synthetic tracks undone");
     }
 
+    static void scaleInheritance() {
+        for (boolean donor : List.of(false, true)) {
+            Fixture f = new Fixture();
+            (donor ? f.chest : f.torso).add(IdObject.NodeFlags.DONTINHERIT_SCALING.getMdlText());
+            track(f.hips, "Scaling", LINEAR).addEntry(1000, new Vertex(2,2,2));
+            var transfer = f.transfer();
+            transfer.redo();
+            AnimFlag child = AnimFlag.find(f.torso.getAnimFlags(), "Scaling");
+            near(donor ? 0.5 : 2, ((Vertex)child.valueAt(transfer.animation().getStart())).x);
+            transfer.undo();
+            check(f.torso.getAnimFlags().isEmpty(), "receiver scale restored");
+        }
+    }
+
     static void disk() throws Exception {
         for (String extension : List.of(".mdx", ".mdl")) {
             Fixture f = new Fixture();
@@ -239,6 +253,7 @@ public final class TransferChecks {
         interpolationAndUndo();
         helpersAndRestPose();
         visibility();
+        scaleInheritance();
         disk();
         System.out.println("PASS " + passed + " humanoid animation transfer checks");
     }

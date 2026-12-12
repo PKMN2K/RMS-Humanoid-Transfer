@@ -67,10 +67,10 @@ final class Motion {
 
     private record Pose(Q rotation, V displacement, V scale) {
         static final Pose ID = new Pose(Q.I, V.ZERO, V.ONE);
-        Pose relativeTo(Pose p) {
+        Pose relativeTo(Pose p, boolean inheritScale) {
             return new Pose(p.rotation.inverse().mul(rotation),
                     p.rotation.inverse().rotate(displacement.sub(p.displacement)).div(p.scale, 0),
-                    scale.div(p.scale, 1));
+                    inheritScale ? scale.div(p.scale, 1) : scale);
         }
     }
 
@@ -179,6 +179,16 @@ final class Motion {
     static void bake(HumanoidTransfer edit, Animation clip, Map<Bone,Bone> pairs, boolean align,
             boolean resize) {
         List<IdObject> source = hierarchy(pairs.keySet()), target = hierarchy(pairs.values());
+        // RMS drops the parent scale at a flagged joint, but its position still follows the parent.
+        Set<IdObject> independentScale = new HashSet<>();
+        for (List<IdObject> rig : List.of(source, target)) {
+            for (IdObject node : rig) {
+                if (node.hasFlag(IdObject.NodeFlags.DONTINHERIT_SCALING)) independentScale.add(node);
+                if (node.hasFlag(IdObject.NodeFlags.DONTINHERIT_ROTATION)
+                        || node.hasFlag(IdObject.NodeFlags.DONTINHERIT_TRANSLATION))
+                    edit.warn("Check joints with custom rotation or translation inheritance.");
+            }
+        }
         double scale = resize ? RigMatcher.scale(pairs) : 1;
         edit.scale = scale;
         Q facing = align ? facing(pairs) : Q.I;
@@ -234,7 +244,8 @@ final class Motion {
                     displacement = displacement.add(p.rotation.rotate(p.scale.mul(link)))
                             .sub(base.rotation.rotate(base.scale.mul(link)));
                 }
-                world.put(b, new Pose(p.rotation.mul(q), displacement, p.scale.mul(size)));
+                world.put(b, new Pose(p.rotation.mul(q), displacement,
+                        independentScale.contains(b) ? size : p.scale.mul(size)));
             }
             Map<IdObject, Pose> solved = new HashMap<>();
             int out = edit.animation().getStart() + (time - clip.getStart());
@@ -242,13 +253,14 @@ final class Motion {
                 Pose parent = solved.getOrDefault(b.getParent(), Pose.ID);
                 Bone donor = reverse.get(b);
                 if (donor == null) {
-                    solved.put(b, parent);
+                    solved.put(b, independentScale.contains(b)
+                            ? new Pose(parent.rotation, parent.displacement, V.ONE) : parent);
                     continue;
                 }
                 Pose desired = world.get(donor);
                 Pose pose = new Pose(facing.mul(desired.rotation).mul(facing.inverse()).mul(offsets.get(donor)),
                         facing.rotate(desired.displacement).times(scale), desired.scale);
-                data.get(b).add(out, pose.relativeTo(parent));
+                data.get(b).add(out, pose.relativeTo(parent, !independentScale.contains(b)));
                 solved.put(b, pose);
             }
         }
