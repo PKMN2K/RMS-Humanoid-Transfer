@@ -4,6 +4,8 @@
 
 This independent edition of [Retera's Model Studio](https://github.com/Retera/ReterasModelStudio) adds **Tools > Humanoid Animation Transfer**. Preview donor motion on the active model, adjust bone matches and receiver visibility, then add each animation with undo support.
 
+Use **Tools > Match Death and Decay** to make replacement parts, such as a pasted driver, disappear with a vehicle. [Follow the repair guide](TRANSFER.md#repair-a-replacement-driver-or-other-pasted-part) to preview the result and keep the existing rig.
+
 ---
 
 # Reteras Model Studio

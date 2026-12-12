@@ -10,6 +10,7 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 
 import javax.swing.JComponent;
@@ -36,6 +37,45 @@ import com.hiveworkshop.wc3.mdl.v2.ModelView;
 import com.hiveworkshop.wc3.mdl.v2.ModelViewManager;
 
 public class ViewportTransferHandler extends TransferHandler {
+	private boolean keepGeosetsSeparate;
+
+	public void setKeepGeosetsSeparate(final boolean separate) {
+		keepGeosetsSeparate = separate;
+	}
+
+	/** Transfer ownership as well as geometry. The clipboard model is temporary. */
+	List<Geoset> pasteGeosets(final EditableModel pasted, final EditableModel target) {
+		final List<Geoset> added = new ArrayList<>();
+		for (final Geoset g : pasted.getGeosets()) {
+			Geoset merge = null;
+			if (!keepGeosetsSeparate && g.getMaterial() != null) {
+				for (final Geoset candidate : target.getGeosets()) {
+					if (g.getMaterial().equals(candidate.getMaterial())) {
+						merge = candidate;
+						break;
+					}
+				}
+			}
+			if (merge == null) {
+				target.add(g);
+				if (g.getGeosetAnim() != null && !target.contains(g.getGeosetAnim())) {
+					target.add(g.getGeosetAnim());
+				}
+				added.add(g);
+			} else {
+				for (final GeosetVertex vertex : g.getVertices()) {
+					vertex.setGeoset(merge);
+					merge.add(vertex);
+				}
+				for (final Triangle triangle : g.getTriangles()) {
+					triangle.setGeoset(merge);
+					merge.add(triangle);
+				}
+			}
+		}
+		return added;
+	}
+
 
 	/**
 	 * Perform the actual data import.
@@ -99,27 +139,7 @@ public class ViewportTransferHandler extends TransferHandler {
 
 		// this is the model they're actually working on
 		final ModelView currentModelView = viewport.getModelView();
-		final List<Geoset> geosetsAdded = new ArrayList<>();
-		for (final Geoset pastedGeoset : pastedModel.getGeosets()) {
-			boolean foundMatch = false;
-			for (final Geoset currentModelGeoset : currentModelView.getModel().getGeosets()) {
-				if (pastedGeoset.getMaterial().equals(currentModelGeoset.getMaterial())) {
-					// matching materials
-					for (final Triangle triangle : pastedGeoset.getTriangles()) {
-						currentModelGeoset.add(triangle);
-						for (final GeosetVertex geosetVertex : triangle.getAll()) {
-							currentModelGeoset.add(geosetVertex);
-						}
-					}
-					foundMatch = true;
-					break;
-				}
-			}
-			if (!foundMatch) {
-				currentModelView.getModel().getGeosets().add(pastedGeoset);
-				geosetsAdded.add(pastedGeoset);
-			}
-		}
+		final List<Geoset> geosetsAdded = pasteGeosets(pastedModel, currentModelView.getModel());
 		for (final IdObject idObject : pastedModel.getIdObjects()) {
 			currentModelView.getModel().add(idObject);
 		}
@@ -128,8 +148,15 @@ public class ViewportTransferHandler extends TransferHandler {
 			currentModelView.getModel().add(idObject);
 		}
 		modelStructureChangeListener.camerasAdded(pastedModel.getCameras());
+		// Rebuild each receiving matrix list once, including the existing parts we merged into.
+		final LinkedHashSet<Geoset> affected = new LinkedHashSet<>(geosetsAdded);
 		for (final Geoset pastedGeoset : pastedModel.getGeosets()) {
-			pastedGeoset.applyVerticesToMatrices(currentModelView.getModel(), false);
+			if (!pastedGeoset.getVertices().isEmpty()) {
+				affected.add(pastedGeoset.getVertex(0).getGeoset());
+			}
+		}
+		for (final Geoset owner : affected) {
+			owner.applyVerticesToMatrices(currentModelView.getModel(), false);
 		}
 		modelStructureChangeListener.geosetsAdded(geosetsAdded);
 	}

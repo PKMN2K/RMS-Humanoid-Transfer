@@ -3933,6 +3933,23 @@ public class MainPanel extends JPanel
 		humanoidTransfer.addActionListener(e -> HumanoidTransferDialog.open(this, currentModelPanel(), modelPanels,
 				prefs, modelStructureChangeListener));
 		toolsMenu.add(humanoidTransfer);
+		final JMenuItem deathDecay = new JMenuItem("Match Death and Decay...");
+		deathDecay.addActionListener(e -> {
+			final ModelPanel panel = currentModelPanel();
+			if (panel != null) {
+				DeathDecayDialog.open(this, panel, () -> {
+					timeSliderPanel.revalidateKeyframeDisplay();
+					reloadComponentBrowser(panel);
+					panel.getEditorRenderModel().updateNodes(true, false);
+					repaintSelfAndChildren(panel);
+				});
+			}
+		});
+		toolsMenu.add(deathDecay);
+		final JCheckBoxMenuItem separatePaste = new JCheckBoxMenuItem("Keep Pasted Geosets Separate");
+		separatePaste.setToolTipText("Give pasted parts independent visibility even when their materials match.");
+		separatePaste.addActionListener(e -> viewportTransferHandler.setKeepGeosetsSeparate(separatePaste.isSelected()));
+		toolsMenu.add(separatePaste);
 
 		tweaksSubmenu = new JMenu("Tweaks");
 		tweaksSubmenu.setMnemonic(KeyEvent.VK_T);

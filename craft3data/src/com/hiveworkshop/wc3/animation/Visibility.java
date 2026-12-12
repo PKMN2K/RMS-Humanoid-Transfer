@@ -35,7 +35,7 @@ final class Visibility {
         return best;
     }
 
-    private static boolean corpse(Geoset g) {
+    static boolean corpse(Geoset g) {
         if (g.getMaterial() == null) return false;
         for (Layer l : g.getMaterial().getLayers()) {
             Bitmap b = l.firstTexture();
