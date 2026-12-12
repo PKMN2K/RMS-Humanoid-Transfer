@@ -1,3 +1,11 @@
+# RMS Humanoid Transfer
+
+[Download Windows builds](https://github.com/PKMN2K/RMS-Humanoid-Transfer/actions/workflows/humanoid.yml) | [Setup, transfer guide and limits](TRANSFER.md)
+
+This independent edition of [Retera's Model Studio](https://github.com/Retera/ReterasModelStudio) adds **Tools > Humanoid Animation Transfer**. Preview donor motion on the active model, adjust bone matches and receiver visibility, then add each animation with undo support.
+
+---
+
 # Reteras Model Studio
 This repository contains the sourcecode for the Reteras Model Studio application, which is available for download on the Hive Workshop.
 ![Image of ReterasModelStudio](https://www.hiveworkshop.com/data/ratory-images/159/159964-e1b13fddb241fe69a198f443b00b1637.png)

@@ -3929,6 +3929,10 @@ public class MainPanel extends JPanel
 		rigButton.setAccelerator(KeyStroke.getKeyStroke("control W"));
 		rigButton.addActionListener(rigAction);
 		toolsMenu.add(rigButton);
+		final JMenuItem humanoidTransfer = new JMenuItem("Humanoid Animation Transfer...");
+		humanoidTransfer.addActionListener(e -> HumanoidTransferDialog.open(this, currentModelPanel(), modelPanels,
+				prefs, modelStructureChangeListener));
+		toolsMenu.add(humanoidTransfer);
 
 		tweaksSubmenu = new JMenu("Tweaks");
 		tweaksSubmenu.setMnemonic(KeyEvent.VK_T);

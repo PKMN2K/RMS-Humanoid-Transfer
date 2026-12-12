@@ -1,0 +1,54 @@
+name: Build and test Humanoid Transfer
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  portable:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+      - name: Build RMS
+        run: .\gradlew.bat :matrixeater:dist --no-daemon
+      - name: Assemble portable Windows app with Java and launcher
+        shell: pwsh
+        run: |
+          $jar = Get-ChildItem matrixeater/build/libs/matrixeater-*.jar | Select-Object -First 1
+          New-Item -Type Directory app-input
+          Copy-Item $jar.FullName app-input/RMS.jar
+          jlink --add-modules java.se,jdk.unsupported,jdk.dynalink,jdk.charsets,jdk.localedata,jdk.crypto.ec,jdk.zipfs,jdk.accessibility,jdk.unsupported.desktop --strip-debug --no-header-files --no-man-pages --compress=2 --output runtime
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          jpackage --type app-image --name RMS-Humanoid-Transfer --input app-input --main-jar RMS.jar --main-class com.matrixeater.src.MainFrame --runtime-image runtime --dest portable
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Copy-Item LICENSE, TRANSFER.md portable/RMS-Humanoid-Transfer
+      - name: Verify the packaged JAR with its bundled runtime
+        shell: pwsh
+        run: |
+          $app = "portable/RMS-Humanoid-Transfer"
+          javac -encoding UTF-8 -cp "$app/app/RMS.jar" -d checks verification/TransferChecks.java
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & "$app/runtime/bin/java.exe" "-Djava.awt.headless=true" -cp "checks;$app/app/RMS.jar" com.hiveworkshop.wc3.animation.TransferChecks
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if (!(Test-Path "$app/RMS-Humanoid-Transfer.exe")) { throw "Missing executable" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RMS-Humanoid-Transfer-Windows-x64
+          path: portable/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RMS-Humanoid-Transfer-Java17
+          path: app-input/RMS.jar
+          if-no-files-found: error
